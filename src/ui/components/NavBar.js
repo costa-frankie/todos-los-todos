@@ -1,5 +1,4 @@
 import { appState } from '../../state/AppState.js';
-import { initThemeSwitcher } from '../../themeSwitcher.js';
 
 const NAV_ITEMS = [
     { label: 'home', view: 'home' },
@@ -29,14 +28,10 @@ function renderNavItems(container, activeView) {
 
 export function initNavBar(container) {
     container.innerHTML = `
-        <div class="nav-items-wrapper flex flex-row md:flex-col gap-0.5"></div>
-        <button id="theme-toggle"
-            class="material-symbols-rounded px-1 py-0.5 text-white text-sm opacity-70 hover:opacity-100 ml-auto md:ml-0 md:mt-auto"
-            aria-label="Toggle theme"></button>
+        <div class="nav-items-wrapper flex flex-row md:flex-col justify-center gap-0.5"></div>
     `;
 
     renderNavItems(container, appState.getCurrentView());
-    initThemeSwitcher(container.querySelector('#theme-toggle'));
 
     appState.channels.viewChanged.subscribe(({ name }) => {
         renderNavItems(container, name);

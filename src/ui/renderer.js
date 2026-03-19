@@ -1,5 +1,6 @@
 import { appState }                 from '../state/AppState.js';
 import { initNavBar }               from './components/NavBar.js';
+import { initThemeSwitcher }        from '../themeSwitcher.js';
 import { renderHomeView }           from './views/HomeView.js';
 import { renderTodayView }          from './views/TodayView.js';
 import { renderAllTodosView }       from './views/AllTodosView.js';
@@ -23,6 +24,7 @@ export function initRenderer() {
     const contentElement = document.querySelector('#content');
 
     initNavBar(navContainer);
+    initThemeSwitcher(document.querySelector('#theme-toggle'));
 
     appState.channels.viewChanged.subscribe(({ name, params }) => {
         const render = VIEW_RENDERERS[name];
