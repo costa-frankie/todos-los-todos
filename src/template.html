@@ -3,19 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dobleman's</title>
+    <title>Todos los todos</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+    <script>
+        document.documentElement.classList.toggle(
+            "dark",
+            localStorage.theme === "dark" ||
+            (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches),
+        );
+    </script>
 </head>
-<body>
-    <header>
-        <nav>
-            <button id="home-btn">Home</button>
-            <button id="menu-btn">Menu</button>
-            <button id="about-btn">About</button>
-        </nav>
-    </header>
-    <div id="content">
-        
-    </div>
-    
+<body class="min-h-screen flex flex-col md:flex-row">
+    <main id="content" class="flex-1 p-3 md:order-2">
+      <!-- view content renders here -->
+    </main>
+    <nav id="navbar" class="flex flex-row md:flex-col justify-center md:justify-start md:order-1 gap-0.5 p-1 bg-purple-900 dark:bg-mist-900 dark:text-gray-50 md:min-h-screen">
+        <!-- NavBar.js renders here -->
+      </nav>
 </body>
 </html>
