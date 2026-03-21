@@ -32,6 +32,7 @@ export class Todo {
         this.tags = tags;
         this.completedDate = completedDate;
         this.createdDate = createdDate;
+        this.projectId = projectId;
     }
 
     complete() {

@@ -82,7 +82,7 @@ export class Store {
     }
 
     deleteProjectAndTodos(projectId) {
-        this.todos = this.todos.filter(t => t.projectid !== projectId);
+        this.todos = this.todos.filter(t => t.projectId !== projectId);
         this.projects = this.projects.filter(p => p.id !== projectId);
     }
 

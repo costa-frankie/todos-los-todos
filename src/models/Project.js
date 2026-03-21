@@ -34,7 +34,7 @@ export class Project {
 
     complete() {
         this.status = 'done';
-        this.completedDate - new Date().toISOString();
+        this.completedDate = new Date().toISOString();
     }
 
     reopen() {

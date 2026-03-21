@@ -33,7 +33,7 @@ export const StorageService = {
     },
     
     async clearAll() {
-        Object.values(KEYS).forEach(key => localStorage.removeItem(k));
+        Object.values(KEYS).forEach(key => localStorage.removeItem(key));
         return Promise.resolve();
     },
 };
