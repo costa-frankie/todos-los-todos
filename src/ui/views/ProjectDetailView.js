@@ -1,30 +1,17 @@
-import { appState } from '../../state/AppState.js';
 import { renderTodoCard } from '../components/TodoCard.js';
 import { renderTodoDetail } from '../components/TodoDetail.js';
 import { renderProjectDetail } from '../components/ProjectDetail.js';
+import { DEFAULT_PROJECT_ID } from '../../constants.js';
 
-let _projectId = null;
-let todosChangedHandler = null;
-
-export function setActiveProject(id) {
-    _projectId = id;
-}
-
-export function renderProjectDetailView(container) {
-    if (todosChangedHandler) {
-        appState.channels.todosChanged.unsubscribe(todosChangedHandler);
-        todosChangedHandler = null;
-    }
-
-    container.innerHTML = '';
-
-    const project = appState.getProjects().find(p => p.id === _projectId);
+export function renderProjectDetailView(container, store, params, app) {
+    const project = store.getProject(params.projectId);
+    
     if (!project) {
-        container.innerHTML = `<p class="text-black/30 dark:text-white/40 text-sm">Project not found.</p>`;
+        container.innerHTML = `<p class="text-black/30 text-sm">Project not found.</p>`;
         return;
     }
 
-    let selectedTodoId = null;
+    let selectedTodoId = params.initialId ?? null;
     let isEditingProject = false;
 
     const wrapper = document.createElement('div');
@@ -32,94 +19,95 @@ export function renderProjectDetailView(container) {
     container.appendChild(wrapper);
 
     const listCol = document.createElement('div');
-    listCol.className = 'flex-1 min-w-0 flex flex-col';
     wrapper.appendChild(listCol);
 
     const detailCol = document.createElement('div');
-    detailCol.className = 'hidden';
+
     wrapper.appendChild(detailCol);
 
+    function updateLayout() {
+        if (selectedTodoId || isEditingProject) {
+            listCol.className   = 'hidden lg:flex lg:flex-1 lg:min-w-0 lg:flex-col';
+            detailCol.className = 'flex-1 flex flex-col overflow-y-auto lg:flex-none lg:w-[24rem] lg:border-l lg:border-black/10 lg:pl-1';
+        } else {
+            listCol.className   = 'flex-1 min-w-0 flex flex-col';
+            detailCol.className = 'hidden';
+        }
+    }
+
     const header = document.createElement('div');
-    header.className = 'flex items-center gap-0.5 shrink-0';
+    header.className = 'flex items-center gap-0.5 mb-1 shrink-0';
 
     const backBtn = document.createElement('button');
-    backBtn.className = 'material-symbols-rounded text-black/50 dark:text-white/60 hover:text-black/80 dark:hover:text-white transition-colors';
+    backBtn.className = 'material-symbols-rounded text-black/50  hover:text-black/80 transition-colors';
     backBtn.textContent = 'arrow_back';
-    backBtn.addEventListener('click', () => appState.setView('projects'));
+    backBtn.addEventListener('click', () => app.setView('projects'));
 
     const heading = document.createElement('h1');
     heading.className = 'text-2xl font-bold flex-1 truncate';
     heading.textContent = project.title;
 
     const editBtn = document.createElement('button');
-    editBtn.className = 'material-symbols-rounded text-black/30 dark:text-white/40 hover:text-black/80 dark:hover:text-white transition-colors shrink-0';
+    editBtn.className = 'material-symbols-rounded text-black/30 hover:text-black/80 transition-colors shrink-0';
     editBtn.textContent = 'edit';
-    editBtn.addEventListener('click', () => openProjectEdit());
+    editBtn.addEventListener('click', openProjectEdit);
 
     header.append(backBtn, heading, editBtn);
-    listCol.appendChild(header);
 
-    const descEl = document.createElement('p');
-    descEl.className = 'text-sm text-black/50 dark:text-white/60';
-    descEl.textContent = project.description ?? '';
-    if (!project.description) descEl.classList.add('hidden');
-    listCol.appendChild(descEl);
-
+    if (project.description) {
+        const descEl = document.createElement('p');
+        descEl.className = 'text-sm text-black/50 mb-1 shrink-0';
+        descEl.textContent = project.description;
+        listCol.append(header, descEl);
+    } else {
+        listCol.appendChild(header);
+    }
 
     const list = document.createElement('div');
     list.className = 'flex flex-col gap-0.5 overflow-y-auto';
     listCol.appendChild(list);
 
-    function updateLayout() {
-        if (selectedTodoId || isEditingProject) {
-            listCol.className = 'hidden lg:flex lg:flex-1 lg:min-w-0 lg:flex-col';
-            detailCol.className = 'flex-1 flex flex-col overflow-y-auto lg:flex-none lg:w-[24rem] lg:border-l lg:border-black/10 lg:dark:border-white/10 lg:pl-1';
-        } else {
-            listCol.className = 'flex-1 min-w-0 flex flex-col';
-            detailCol.className = 'hidden';
-        }
-    }
-
     function renderList() {
-        const todos = appState.getTodos().filter(t => t.projectId === _projectId);
-        const tags  = appState.getTags();
-
         list.innerHTML = '';
+
+        const todos = store.getTodosForProject(project.id);
 
         if (todos.length === 0) {
             const empty = document.createElement('p');
-            empty.className = 'text-black/30 dark:text-white/40 text-sm mt-1';
-            empty.textContent = 'No todos in this project yet.';
+            empty.className = 'text-black/30 text-sm mt-1';
+            empty.textContent = 'No todos in this project yet. Add some!';
             list.appendChild(empty);
             return;
         }
 
         todos.forEach(todo => {
-            const card = renderTodoCard(todo, tags, () => selectTodo(todo.id));
-            if (todo.id === selectedTodoId) card.classList.add('ring-1', 'ring-black/20', 'dark:ring-white/30');
+            const card = renderTodoCard(todo, store, app, selectTodo);
+            if (todo.id === selectedTodoId) {
+                card.classList.add('ring-1', 'ring-black/20');
+            }
             list.appendChild(card);
         });
     }
 
-    function renderDetail() {
-        const todo = appState.getTodos().find(t => t.id === selectedTodoId);
-        if (!todo) { closeDetail(); return; }
+    function renderTodoDetailPanel() {
+        const todo = store.getTodo(selectedTodoId);
+        if (!todo) { closeTodoDetail(); return; }
         detailCol.innerHTML = '';
-        detailCol.appendChild(renderTodoDetail(todo, {
-            onClose: closeDetail,
-            onDelete: closeDetail,
+        detailCol.appendChild(renderTodoDetail(todo, store, app, {
+            onClose:  closeTodoDetail,
+            onDelete: closeTodoDetail,
         }));
     }
 
     function selectTodo(todoId) {
+        selectedTodoId   = todoId;
         isEditingProject = false;
-        selectedTodoId = todoId;
         updateLayout();
-        renderDetail();
+        renderTodoDetailPanel();
         renderList();
     }
 
-    function closeDetail() {
+    function closeTodoDetail() {
         selectedTodoId = null;
         detailCol.innerHTML = '';
         updateLayout();
@@ -127,33 +115,54 @@ export function renderProjectDetailView(container) {
     }
 
     function openProjectEdit() {
-        selectedTodoId = null;
+        selectedTodoId   = null;
         isEditingProject = true;
         updateLayout();
         detailCol.innerHTML = '';
-        const p = appState.getProjects().find(pr => pr.id === _projectId) ?? project;
-        detailCol.appendChild(renderProjectDetail(p, { onClose: closeProjectEdit }));
+        detailCol.appendChild(renderProjectDetail(project, store, app, {
+            onClose:  closeProjectEdit,
+            onDelete: handleDeleteProject,
+        }));
     }
 
     function closeProjectEdit() {
         isEditingProject = false;
         detailCol.innerHTML = '';
         updateLayout();
-        const updated = appState.getProjects().find(p => p.id === _projectId);
+
+        const updated = store.getProject(project.id);
         if (updated) {
             heading.textContent = updated.title;
-            descEl.textContent = updated.description ?? '';
-            descEl.classList.toggle('hidden', !updated.description);
         }
+
+        renderList();
     }
 
-    todosChangedHandler = () => {
-        renderList();
-        if (!selectedTodoId) return;
-        const exists = appState.getTodos().some(t => t.id === selectedTodoId);
-        if (!exists) { closeDetail(); return; }
-        if (!isEditingProject && !detailCol.contains(document.activeElement)) renderDetail();
-    };
-    appState.channels.todosChanged.subscribe(todosChangedHandler);
+    function handleDeleteProject(projectId) {
+        const todoCount = store.getTodosForProject(projectId).length;
+
+        if (todoCount === 0) {
+            store.deleteProjectAndTodos(projectId);
+            store.save();
+            app.setView('projects');
+            return;
+        }
+
+        const result = window.confirm(
+            `This project has ${todoCount} todo${todoCount === 1 ? '' : 's'}.\n\nOK — move todos to "My Todos" project\nCancel — delete todos too`
+        );
+
+        if (result) {
+            store.deleteProjectMoveTodos(projectId);
+        } else {
+            store.deleteProjectAndTodos(projectId);
+        }
+
+        store.save();
+        app.setView('projects');
+    }
+
+    updateLayout();
     renderList();
+    if (selectedTodoId) renderTodoDetailPanel();
 }

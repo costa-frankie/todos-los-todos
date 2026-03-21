@@ -1,6 +1,6 @@
 import { renderProjectForm } from '../components/ProjectForm.js';
 
-export function renderNewProjectView(container) {
+export function renderNewProjectView(container, store, params, app) {
     container.innerHTML = '';
-    renderProjectForm(container);
+    renderProjectForm(container, store, app);
 }

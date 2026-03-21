@@ -1,9 +1,8 @@
 import './styles/styles.css';
-import { loadAppData } from './initialize.js';
-import { initRenderer } from './ui/renderer.js';
+import { App } from './App.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    initRenderer();
-    await loadAppData();
+    const app = new App();
+    await app.init();
 })
 

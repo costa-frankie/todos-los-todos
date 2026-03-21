@@ -1,6 +1,6 @@
 import { renderTodoForm } from '../components/TodoForm.js';
 
-export function renderNewTodoView(container) {
+export function renderNewTodoView(container, store, params, app) {
     container.innerHTML = '';
-    renderTodoForm(container);
+    renderTodoForm(container, store, app);
 }

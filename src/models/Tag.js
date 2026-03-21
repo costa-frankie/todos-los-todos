@@ -1,21 +1,25 @@
 import { generateId } from '../utils/idGenerator.js';
 
-export function createTag({
-    id = generateId(),
-    title,
-    description = '',
-    color = 'tag--default',
-    createdDate = new Date().toISOString(),
-  } = {}) {
-    if (!title || !title.trim()) {
-      throw new Error('Tag title is required');
+export class Tag {
+    constructor({
+        id = generateId(),
+        title,
+        createdDate = new Date().toISOString(),
+    } = {}) {
+        if (!title || !title.trim()) {
+            throw new Error('Tag title is required');
+        }
+
+        this.id = id;
+        this.title = title.trim(),
+        this.createdDate = createdDate;
     }
 
-    return {
-      id,
-      title: title.trim(),
-      description,
-      color,
-      createdDate,
-    };
-  }
+    toJSON() {
+        return { ...this };
+    }
+
+    static fromJSON(data) {
+        return new Tag(data);
+    }
+}

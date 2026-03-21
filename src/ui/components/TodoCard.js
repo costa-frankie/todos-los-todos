@@ -1,13 +1,5 @@
-import { format, parseISO, isPast, isToday } from 'date-fns';
-import { appState } from '../../state/AppState.js';
+import { format, parseISO } from 'date-fns';
 import { renderTagBadge } from './TagBadge.js';
-
-/**
- * Renders a single todo as a card element.
- * @param {Object} todo - Todo object from appState
- * @param {Array}  allTags - All tag objects from appState (used to resolve todo.tags IDs)
- * @returns {HTMLElement}
- */
 
 const PRIORITY_CLASSES = {
     low:    'bg-green-500',
@@ -15,23 +7,20 @@ const PRIORITY_CLASSES = {
     high:   'bg-red-500',
 };
 
-export function renderTodoCard(todo, allTags, onSelect) {
-    const isDone = todo.status === 'done';
+export function renderTodoCard(todo, store, app, onSelect) {
+    const isDone = todo.isComplete();
 
     const card = document.createElement('div');
-    card.className = `flex items-start gap-0.5 p-1 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer ${isDone ? 'opacity-50' : ''}`.trim();
+    card.className = `flex items-start gap-0.5 p-1 rounded-xl bg-black/5 hover:bg-black/10 transition-colors cursor-pointer ${isDone ? 'opacity-50' : ''}`.trim();
 
     const toggleBtn = document.createElement('button');
-    toggleBtn.className = 'mt-px shrink-0 text-black/60 dark:text-white/70 hover:text-black/80 dark:hover:text-white transition-colors material-symbols-rounded text-xl leading-none';
+    toggleBtn.className = 'mt-px shrink-0 text-black/60 hover:text-black/80 transition-colors material-symbols-rounded text-xl leading-none';
     toggleBtn.textContent = isDone ? 'task_alt' : 'radio_button_unchecked';
     toggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const updatedTodos = appState.getTodos().map(t =>
-            t.id === todo.id
-                ? { ...t, status: isDone ? 'todo' : 'done', completedDate: isDone ? null : new Date().toISOString() }
-                : t
-        );
-        appState.setTodos(updatedTodos);
+        todo.toggleComplete();
+        store.save();
+        app.render();   
     });
 
     const body = document.createElement('div');
@@ -41,7 +30,7 @@ export function renderTodoCard(todo, allTags, onSelect) {
     titleRow.className = 'flex items-center gap-0.5';
 
     const title = document.createElement('span');
-    title.className = `flex-1 font-medium truncate ${isDone ? 'line-through text-black/40 dark:text-white/50' : 'text-black/80 dark:text-white'}`;
+    title.className = `flex-1 font-medium truncate ${isDone ? 'line-through text-black/40' : 'text-black/80'}`;
     title.textContent = todo.title;
 
     const priorityDot = document.createElement('span');
@@ -52,7 +41,7 @@ export function renderTodoCard(todo, allTags, onSelect) {
 
     if (todo.description) {
         const desc = document.createElement('p');
-        desc.className = 'text-sm text-black/40 dark:text-white/50 truncate mt-px';
+        desc.className = 'text-sm text-black/40 truncate mt-px';
         desc.textContent = todo.description;
         body.appendChild(desc);
     }
@@ -63,29 +52,27 @@ export function renderTodoCard(todo, allTags, onSelect) {
         footer.className = 'flex flex-wrap items-center gap-x-0.5 gap-y-px mt-0.5';
 
         if (todo.tags.length > 0) {
-            const tagMap = new Map(allTags.map(t => [t.id, t]));
             const tagRow = document.createElement('div');
             tagRow.className = 'flex flex-wrap gap-0.5';
             todo.tags.forEach(tagId => {
-                const tag = tagMap.get(tagId);
+                const tag = store.getTag(tagId);
                 if (tag) tagRow.appendChild(renderTagBadge(tag));
             });
             footer.appendChild(tagRow);
         }
 
         if (todo.dueDate) {
-            const date = parseISO(todo.dueDate);
-            const overdue = !isDone && isPast(date) && !isToday(date);
+            const overdue = todo.isOverDue();
             const due = document.createElement('span');
-            due.className = `text-xs ${overdue ? 'text-red-500 dark:text-red-400' : 'text-black/40 dark:text-white/50'}`;
-            due.textContent = `Due ${format(date, 'MMM d')}`;
+            due.className = `text-xs ${overdue ? 'text-red-500' : 'text-black/40'}`;
+            due.textContent = `Due ${format(parseISO(todo.dueDate), 'MMM d')}`;
             footer.appendChild(due);
         }
 
         if (todo.checklist.length > 0) {
             const done = todo.checklist.filter(item => item.completed).length;
             const progress = document.createElement('span');
-            progress.className = 'text-xs text-black/40 dark:text-white/50';
+            progress.className = 'text-xs text-black/40';
             progress.textContent = `${done}/${todo.checklist.length} tasks`;
             footer.appendChild(progress);
         }

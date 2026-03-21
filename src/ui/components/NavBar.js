@@ -1,39 +1,45 @@
-import { appState } from '../../state/AppState.js';
-
 const NAV_ITEMS = [
-    { label: 'home', view: 'home' },
-    { label: 'today', view: 'today' },
-    { label: 'add', view: 'newTodo' },
-    { label: 'list_alt', view: 'projects' },
-    { label: 'assignment_globe', view: 'allTodos' },
+    { label: 'Home', icon: 'home', view: 'home' },
+    { label: 'Today', icon: 'today', view: 'today' },
+    { label: '+ New todo', icon: 'add', view: 'newTodo' },
+    { label: 'Projects', icon: 'list_alt', view: 'projects' },
+    { label: 'All todos', icon: 'assignment_globe', view: 'allTodos' },
 ];
 
-function buildNavItemsHTML(activeView) {
-    return NAV_ITEMS.map(({ label, view }) => {
-        const activeClasses = view === activeView
-            ? 'font-bold underline'
-            : 'opacity-70 hover:opacity-100';
-        return `<button class="nav-btn material-symbols-rounded px-1 py-0.5 text-white text-sm ${activeClasses}"
-            data-view="${view}">${label}</button>`;
-    }).join('');
-}
+export function initNavBar(container, app) {
+    function render() {
+        container.innerHTML = '';
 
-function renderNavItems(container, activeView) {
-    const wrapper = container.querySelector('.nav-items-wrapper');
-    wrapper.innerHTML = buildNavItemsHTML(activeView);
-    wrapper.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => appState.setView(btn.dataset.view));
-    });
-}
+        const wrapper = document.createElement('div');
+        wrapper.className = 'nav-items-wrapper flex flex-row md:flex-col justify-center gap-0.5';
 
-export function initNavBar(container) {
-    container.innerHTML = `
-        <div class="nav-items-wrapper flex flex-row md:flex-col justify-center gap-0.5"></div>
-    `;
+        NAV_ITEMS.forEach(({ icon, label, view }) => {
+            const btn = document.createElement('button');
+            const isActive = app.currentView === view;
+            btn.className = `nav-btn flex flex-col items-center px-1 py-0.5 text-white text-sm transition-opacity ${isActive ? 'opacity-100 font-bold underline' : 'opacity-70 hover:opacity-100'}`;
+            btn.addEventListener('click', () => app.setView(view));
 
-    renderNavItems(container, appState.getCurrentView());
+            const iconEl = document.createElement('span');
+            iconEl.className = 'material-symbols-rounded';
+            iconEl.textContent = icon;
 
-    appState.channels.viewChanged.subscribe(({ name }) => {
-        renderNavItems(container, name);
-    });
+            const labelEl = document.createElement('span');
+            labelEl.className = 'text-xs';
+            labelEl.textContent = label;
+
+            btn.appendChild(iconEl);
+            btn.appendChild(labelEl);
+            wrapper.appendChild(btn);
+        });
+
+        container.appendChild(wrapper);
+    }
+
+    render();
+
+    const originalSetView = app.setView.bind(app);
+    app.setView = (name, params = {}) => {
+        originalSetView(name, params);
+        render();
+    };
 }
