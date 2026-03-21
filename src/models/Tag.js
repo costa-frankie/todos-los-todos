@@ -11,7 +11,7 @@ export class Tag {
         }
 
         this.id = id;
-        this.title = title.trim(),
+        this.title = title.trim();
         this.createdDate = createdDate;
     }
 
