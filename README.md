@@ -27,23 +27,24 @@ A web application for managing todos and projects.
 
 ### Architecture
 
-- **models** - pure factory functions (createTodo, createProject, etc.)
-- **services** - StorageService allows read/write to/from localStorage
-- **AppState** - centralized state management with pub/sub channels
-- **views** - full-page renderers for HomeView, TodayView, AllTodosView, etc.
+- **models** - ES6 classes (Project.js, Todo.js, ChecklistItem.js, Tag.js) with methods
+- **store** - Store class holds all application state and exposes mutation methods  
+- **services** - StorageService handles reads and writes to localStorage with an async interface, designed to be swappable for a backend API
+- **views** - full-page renderer functions that receive `(container, store, params, app)` as arguments
 - **components** - Reusable render functions (TodoCard, TodoDetail, TagEditor, etc.) 
+- **App** - central controller tha holds the store, manages current view, and exposes `render()` and `setView()`
 
 ### State Management
 
-State lives in a single `AppState` object. I wrote a small `Observable` class that implements an "observer" or "pub/sub" pattern. Each state aspect (`todos`, `projects`, `tags`, `currentView`) has a corresponding channel. Views subscribe to relevant channels and re-render when state changes. `StorageService` also subscribes to persist changes to `localStorage` automatically. 
+State lives in a single `Store` instance held by `App`. Views and components receive the store as an argument. They never import it directly. Mutations happen in event handlers, which call store methods then explicitly trigger a re-render via `app.render()` or navigate via `app.setView()`.
 
 ### Rendering UI
 
-Components (ProjectCard, TodoDetail, TagEditor, etc.) are functions that return HTMLElement instances. Views clear the relevant container and rebuild the DOM on each state change. 
+Components (ProjectCard, TodoDetail, TagEditor, etc.) are functions that return HTMLElement instances. Views clear their container and rebuild the DOM on each render call. Components receive `store` and `app` as arguments so they can read data and trigger re-renders without reaching into global state.  
 
 ### Data flow
 
-User action -> DOM event handler -> appState.setDealyMaDoo(newValue) -> Observable.notify() -> subscribed views re-render -> StorageService syncs to localStorage
+User action -> DOM event handler -> store mutation (store.addTodo / todo.complete / etc.) -> store.save() -> app.render() or app.setView() -> view renderer called with fresh state
 
 ## Next steps
 - Wire up a backend to persist data across sessions and devices 
